@@ -1,0 +1,77 @@
+import random
+
+# Processing times of jobs
+jobs = [5, 8, 3, 6, 4, 7]
+
+# Number of machines
+machines = 3
+
+# Cuckoo Search parameters
+n = 10
+iterations = 50
+pa = 0.25
+
+# Fitness function
+def fitness(solution):
+    load = [0] * machines
+
+    for i in range(len(jobs)):
+        machine = solution[i]
+        load[machine] += jobs[i]
+
+    return max(load)
+
+# Generate random solution
+def new_solution():
+    return [random.randint(0, machines-1) for _ in jobs]
+
+# Initialize nests
+nests = [new_solution() for _ in range(n)]
+
+# Find best nest
+best = min(nests, key=fitness)
+
+# Cuckoo Search Algorithm
+for _ in range(iterations):
+
+    for i in range(n):
+
+        # Generate new solution using random changes
+        new = nests[i][:]
+
+        pos = random.randint(0, len(jobs)-1)
+        new[pos] = random.randint(0, machines-1)
+
+        # Replace if better
+        if fitness(new) < fitness(nests[i]):
+            nests[i] = new
+
+        # Abandon some nests
+        if random.random() < pa:
+            nests[i] = new_solution()
+
+    # Update best solution
+    current = min(nests, key=fitness)
+
+    if fitness(current) < fitness(best):
+        best = current[:]
+
+# Display result
+load = [0] * machines
+
+for i in range(len(jobs)):
+    load[best[i]] += jobs[i]
+
+print("Job Scheduling:")
+
+for m in range(machines):
+    assigned = [
+        "J" + str(i+1)
+        for i in range(len(jobs))
+        if best[i] == m
+    ]
+
+    print("Machine", m+1, ":", assigned)
+
+print("Machine Loads:", load)
+print("Minimum Makespan:", max(load))
