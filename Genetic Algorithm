@@ -1,0 +1,77 @@
+import random
+
+# Distance matrix between 5 cities
+dist = [
+    [0, 10, 15, 20, 25],
+    [10, 0, 35, 25, 30],
+    [15, 35, 0, 30, 20],
+    [20, 25, 30, 0, 15],
+    [25, 30, 20, 15, 0]
+]
+
+n = len(dist)
+POP_SIZE = 10
+GENERATIONS = 100
+MUTATION_RATE = 0.1
+
+# Calculate total distance
+def distance(route):
+    total = 0
+    for i in range(n):
+        total += dist[route[i]][route[(i + 1) % n]]
+    return total
+
+# Initialize population
+def create_population():
+    return [random.sample(range(n), n) for _ in range(POP_SIZE)]
+
+# Selection
+def selection(population):
+    population.sort(key=distance)
+    return population[:2]
+
+# Crossover (Order-based)
+def crossover(p1, p2):
+    start, end = sorted(random.sample(range(n), 2))
+    child = [-1] * n
+
+    child[start:end] = p1[start:end]
+
+    remaining = [x for x in p2 if x not in child]
+
+    j = 0
+    for i in range(n):
+        if child[i] == -1:
+            child[i] = remaining[j]
+            j += 1
+
+    return child
+
+# Mutation (Swap two cities)
+def mutation(route):
+    if random.random() < MUTATION_RATE:
+        i, j = random.sample(range(n), 2)
+        route[i], route[j] = route[j], route[i]
+    return route
+
+# Genetic Algorithm
+population = create_population()
+
+for generation in range(GENERATIONS):
+
+    parents = selection(population)
+    new_population = parents.copy()
+
+    while len(new_population) < POP_SIZE:
+        p1, p2 = random.choices(parents, k=2)
+        child = crossover(p1, p2)
+        child = mutation(child)
+        new_population.append(child)
+
+    population = new_population
+
+# Best route
+best = min(population, key=distance)
+
+print("Best Route:", [x + 1 for x in best] + [best[0] + 1])
+print("Minimum Distance:", distance(best))
