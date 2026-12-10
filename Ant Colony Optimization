@@ -1,0 +1,90 @@
+import random
+
+# Distance matrix between 5 cities
+dist = [
+    [0, 10, 15, 20, 25],
+    [10, 0, 35, 25, 30],
+    [15, 35, 0, 30, 20],
+    [20, 25, 30, 0, 15],
+    [25, 30, 20, 15, 0]
+]
+
+n = len(dist)
+
+# ACO parameters
+ants = 10
+iterations = 50
+alpha = 1
+beta = 2
+evaporation = 0.5
+Q = 100
+
+# Initialize pheromone
+pheromone = [[1 for _ in range(n)] for _ in range(n)]
+
+# Calculate route distance
+def route_distance(route):
+    total = 0
+    for i in range(n):
+        total += dist[route[i]][route[(i + 1) % n]]
+    return total
+
+# Select next city
+def select_city(current, unvisited):
+    probabilities = []
+
+    for city in unvisited:
+        p = (pheromone[current][city] ** alpha) * \
+            ((1 / dist[current][city]) ** beta)
+        probabilities.append(p)
+
+    total = sum(probabilities)
+    probabilities = [p / total for p in probabilities]
+
+    return random.choices(
+        unvisited, weights=probabilities, k=1
+    )[0]
+
+# ACO algorithm
+best_route = None
+best_distance = float('inf')
+
+for iteration in range(iterations):
+
+    all_routes = []
+
+    for ant in range(ants):
+
+        start = random.randint(0, n - 1)
+        route = [start]
+        unvisited = list(range(n))
+        unvisited.remove(start)
+
+        while unvisited:
+            next_city = select_city(route[-1], unvisited)
+            route.append(next_city)
+            unvisited.remove(next_city)
+
+        d = route_distance(route)
+        all_routes.append((route, d))
+
+        if d < best_distance:
+            best_distance = d
+            best_route = route[:]
+
+    # Pheromone evaporation
+    for i in range(n):
+        for j in range(n):
+            pheromone[i][j] *= (1 - evaporation)
+
+    # Pheromone update
+    for route, d in all_routes:
+        for i in range(n):
+            a = route[i]
+            b = route[(i + 1) % n]
+            pheromone[a][b] += Q / d
+            pheromone[b][a] += Q / d
+
+# Display result
+print("Best Route:", [x + 1 for x in best_route] + [best_route[0] + 1])
+print("Shortest Distance:", best_distance)
