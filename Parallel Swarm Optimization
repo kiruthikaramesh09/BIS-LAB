@@ -1,0 +1,83 @@
+import random
+
+# Processing times of jobs
+jobs = [5, 8, 3, 6, 4, 7]
+
+# Number of machines
+machines = 3
+
+# PSO parameters
+particles = 10
+iterations = 50
+w = 0.5
+c1 = 1.5
+c2 = 1.5
+
+# Fitness function
+def fitness(position):
+    load = [0] * machines
+
+    for i in range(len(jobs)):
+        machine = int(position[i]) % machines
+        load[machine] += jobs[i]
+
+    return max(load)
+
+# Initialize particles
+swarm = [
+    [random.randint(0, machines-1) for _ in jobs]
+    for _ in range(particles)
+]
+
+velocity = [
+    [random.uniform(-1, 1) for _ in jobs]
+    for _ in range(particles)
+]
+
+pbest = [p[:] for p in swarm]
+gbest = min(pbest, key=fitness)
+
+# PSO algorithm
+for _ in range(iterations):
+
+    for i in range(particles):
+
+        for j in range(len(jobs)):
+
+            r1 = random.random()
+            r2 = random.random()
+
+            velocity[i][j] = (
+                w * velocity[i][j]
+                + c1 * r1 * (pbest[i][j] - swarm[i][j])
+                + c2 * r2 * (gbest[j] - swarm[i][j])
+            )
+
+            swarm[i][j] += velocity[i][j]
+
+            swarm[i][j] = round(swarm[i][j]) % machines
+
+        if fitness(swarm[i]) < fitness(pbest[i]):
+            pbest[i] = swarm[i][:]
+
+        if fitness(pbest[i]) < fitness(gbest):
+            gbest = pbest[i][:]
+
+# Display result
+load = [0] * machines
+
+for i in range(len(jobs)):
+    machine = int(gbest[i]) % machines
+    load[machine] += jobs[i]
+
+print("Job Assignment:")
+
+for m in range(machines):
+    assigned = [
+        f"J{i+1}" for i in range(len(jobs))
+        if gbest[i] == m
+    ]
+    print("Machine", m+1, ":", assigned)
+
+print("Machine Loads:", load)
+print("Minimum Makespan:", max(load))
