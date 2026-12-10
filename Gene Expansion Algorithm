@@ -1,0 +1,95 @@
+import random
+
+# Traffic density on four roads
+traffic = [40, 70, 30, 60]
+
+# Total signal cycle time
+total_time = 120
+
+# Parameters
+population_size = 10
+generations = 50
+mutation_rate = 0.1
+
+# Generate random chromosome
+def create_chromosome():
+    return [random.randint(1, 100) for _ in range(4)]
+
+
+# Convert genes into green signal timings
+def decode(chromosome):
+    total = sum(chromosome)
+    timings = [
+        round((gene / total) * total_time)
+        for gene in chromosome
+    ]
+
+    timings[-1] += total_time - sum(timings)
+
+    return timings
+
+
+# Fitness function
+def fitness(chromosome):
+    timings = decode(chromosome)
+
+    waiting_time = 0
+
+    for i in range(4):
+        waiting_time += traffic[i] / timings[i]
+
+    return waiting_time
+
+
+# Initialize population
+population = [
+    create_chromosome()
+    for _ in range(population_size)
+]
+
+
+# Gene Expression Algorithm
+for generation in range(generations):
+
+    # Selection
+    population.sort(key=fitness)
+
+    new_population = population[:2]
+
+    while len(new_population) < population_size:
+
+        # Select parents
+        parent1 = random.choice(population[:5])
+        parent2 = random.choice(population[:5])
+
+        # Crossover
+        point = random.randint(1, 3)
+
+        child = parent1[:point] + parent2[point:]
+
+        # Mutation
+        if random.random() < mutation_rate:
+            position = random.randint(0, 3)
+            child[position] = random.randint(1, 100)
+
+        new_population.append(child)
+
+    population = new_population
+
+
+# Find best solution
+best = min(population, key=fitness)
+
+best_timings = decode(best)
+
+# Display results
+print("TRAFFIC SIGNAL OPTIMIZATION")
+
+for i in range(4):
+    print("Road", i+1,
+          "- Traffic Density:", traffic[i],
+          "- Green Time:", best_timings[i], "seconds")
+
+print("\nTotal Signal Cycle:", sum(best_timings), "seconds")
+
+print("Minimum Fitness:", round(fitness(best), 4))
