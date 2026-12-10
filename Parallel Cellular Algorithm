@@ -1,0 +1,128 @@
+import random
+
+# Exams
+exams = ["A", "B", "C", "D", "E", "F"]
+
+# Conflicting exam pairs
+conflicts = [
+    ("A", "B"),
+    ("A", "C"),
+    ("B", "D"),
+    ("C", "D"),
+    ("C", "E"),
+    ("D", "F"),
+    ("E", "F")
+]
+
+# Parameters
+slots = 4
+rows = 4
+cols = 4
+iterations = 100
+mutation_rate = 0.2
+
+# Fitness function
+def fitness(schedule):
+    penalty = 0
+
+    for a, b in conflicts:
+        i = exams.index(a)
+        j = exams.index(b)
+
+        if schedule[i] == schedule[j]:
+            penalty += 1
+
+    return penalty
+
+
+# Generate random timetable
+def create_schedule():
+    return [random.randint(0, slots-1) for _ in exams]
+
+
+# Initialize cellular population
+population = [
+    [create_schedule() for _ in range(cols)]
+    for _ in range(rows)
+]
+
+
+# Find neighbouring cells
+def get_neighbors(r, c):
+    neighbors = []
+
+    positions = [
+        ((r-1) % rows, c),
+        ((r+1) % rows, c),
+        (r, (c-1) % cols),
+        (r, (c+1) % cols)
+    ]
+
+    for x, y in positions:
+        neighbors.append(population[x][y])
+
+    return neighbors
+
+
+# Cellular Algorithm
+for generation in range(iterations):
+
+    new_population = [
+        [None for _ in range(cols)]
+        for _ in range(rows)
+    ]
+
+    for r in range(rows):
+        for c in range(cols):
+
+            current = population[r][c]
+
+            # Select best neighbour
+            neighbors = get_neighbors(r, c)
+
+            best_neighbor = min(neighbors, key=fitness)
+
+            # Crossover
+            child = []
+
+            for i in range(len(exams)):
+                if random.random() < 0.5:
+                    child.append(current[i])
+                else:
+                    child.append(best_neighbor[i])
+
+            # Mutation
+            if random.random() < mutation_rate:
+                pos = random.randint(0, len(exams)-1)
+                child[pos] = random.randint(0, slots-1)
+
+            # Selection
+            if fitness(child) <= fitness(current):
+                new_population[r][c] = child
+            else:
+                new_population[r][c] = current[:]
+
+    population = new_population
+
+
+# Find best timetable
+best = min(
+    [cell for row in population for cell in row],
+    key=fitness
+)
+
+# Display timetable
+print("EXAM TIMETABLE")
+
+for slot in range(slots):
+
+    assigned = [
+        exams[i]
+        for i in range(len(exams))
+        if best[i] == slot
+    ]
+
+    if assigned:
+        print("Time Slot", slot+1, ":", assigned)
+
+print("Total Conflicts:", fitness(best))
