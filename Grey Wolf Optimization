@@ -1,0 +1,106 @@
+import numpy as np
+import pandas as pd
+import random
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, classification_report
+
+# Load dataset
+data = pd.read_csv("fake_reviews.csv")
+
+# Extract reviews and labels
+X_text = data['review']
+y = data['label']
+
+# Convert text into TF-IDF features
+vectorizer = TfidfVectorizer(max_features=100)
+X = vectorizer.fit_transform(X_text).toarray()
+
+# Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# GWO Parameters
+wolves = 10
+iterations = 20
+features = X_train.shape[1]
+
+# Fitness function
+def fitness(position):
+    selected = position > 0.5
+
+    if np.sum(selected) == 0:
+        return 1
+
+    model = LogisticRegression(max_iter=500)
+    model.fit(X_train[:, selected], y_train)
+
+    predictions = model.predict(X_test[:, selected])
+
+    accuracy = accuracy_score(y_test, predictions)
+
+    return 1 - accuracy
+
+# Initialize wolves
+population = np.random.rand(wolves, features)
+
+# Grey Wolf Optimization
+for iteration in range(iterations):
+
+    scores = [fitness(w) for w in population]
+
+    sorted_indices = np.argsort(scores)
+
+    alpha = population[sorted_indices[0]].copy()
+    beta = population[sorted_indices[1]].copy()
+    delta = population[sorted_indices[2]].copy()
+
+    a = 2 - iteration * (2 / iterations)
+
+    for i in range(wolves):
+
+        A1 = 2 * a * np.random.rand(features) - a
+        C1 = 2 * np.random.rand(features)
+        D_alpha = abs(C1 * alpha - population[i])
+        X1 = alpha - A1 * D_alpha
+
+        A2 = 2 * a * np.random.rand(features) - a
+        C2 = 2 * np.random.rand(features)
+        D_beta = abs(C2 * beta - population[i])
+        X2 = beta - A2 * D_beta
+
+        A3 = 2 * a * np.random.rand(features) - a
+        C3 = 2 * np.random.rand(features)
+        D_delta = abs(C3 * delta - population[i])
+        X3 = delta - A3 * D_delta
+
+        population[i] = np.clip(
+            (X1 + X2 + X3) / 3, 0, 1
+        )
+
+# Select best features
+best = population[np.argmin(
+    [fitness(w) for w in population]
+)]
+
+selected = best > 0.5
+
+# Train final model
+model = LogisticRegression(max_iter=500)
+model.fit(X_train[:, selected], y_train)
+
+# Prediction
+predictions = model.predict(X_test[:, selected])
+
+# Results
+print("Selected Features:", np.sum(selected))
+print("Total Features:", features)
+
+print("Accuracy:",
+      accuracy_score(y_test, predictions) * 100)
+
+print("\nClassification Report:")
+print(classification_report(y_test, predictions))
